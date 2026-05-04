@@ -8,6 +8,8 @@ import { AdminRoute } from "./components/ProtectedRoutes";
 // Pages
 import Login from "./pages/Login";
 import SocialSuccess from "./pages/SocialSuccess";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 import Content from "./pages/student/Content";
 import Course from "./pages/student/Course";
 import CourseDetail from "./pages/student/CourseDetail";
@@ -73,6 +75,22 @@ const appRouter = createBrowserRouter([
       {
         path: "social-success",
         element: <SocialSuccess />,
+      },
+      {
+        path: "forgot-password",
+        element: (
+          <AuthenticatedUser>
+            <ForgotPassword />
+          </AuthenticatedUser>
+        ),
+      },
+      {
+        path: "reset-password/:token",
+        element: (
+          <AuthenticatedUser>
+            <ResetPassword />
+          </AuthenticatedUser>
+        ),
       },
       {
         path: "my-learning",

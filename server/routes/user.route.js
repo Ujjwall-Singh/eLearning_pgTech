@@ -9,7 +9,10 @@ import {
   getAllUsers,
   createInstructor,
   getAllInstructors,
-  updateUserRole
+  updateUserRole,
+  forgotPassword,
+  verifyResetToken,
+  resetPassword
 } from "../controllers/user.controller.js";
 import isAuthenticated from "../middlewares/isAuthenticated.js";
 import upload from "../utils/multer.js";
@@ -35,5 +38,10 @@ router.route("/superadmin-dashboard").get(isAuthenticated, isSuperAdmin, (req, r
 router.post('/create-instructor', isAuthenticated, isSuperAdmin, createInstructor);
 router.get('/instructors', isAuthenticated, isSuperAdmin, getAllInstructors);
 router.put('/update-role', updateUserRole); // For testing purposes - no authentication required
+
+// 🔹 Password Reset Routes
+router.post('/forgot-password', forgotPassword);
+router.get('/verify-reset-token/:token', verifyResetToken);
+router.post('/reset-password/:token', resetPassword);
 
 export default router;

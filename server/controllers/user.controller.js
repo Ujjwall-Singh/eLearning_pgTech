@@ -12,6 +12,8 @@ import bcrypt from "bcryptjs";
 import { generateToken } from "../utils/generateToken.js";
 import { deleteMediaFromCloudinary, uploadMedia } from "../utils/cloudinary.js";
 import isSuperAdmin from "../middlewares/isSuperAdmin.js";
+import crypto from "crypto";
+import { sendEmail, getPasswordResetEmailTemplate, getPasswordResetSuccessTemplate } from "../utils/sendEmail.js";
 
 // 🔹 Register Student/User
 export const register = async (req, res) => {
@@ -341,3 +343,179 @@ export const updateUserRole = async (req, res) => {
   }
 };
 
+
+// 🔹 Forgot Password - Send Reset Email
+export const forgotPassword = async (req, res) => {
+  try {
+    const { email } = req.body;
+
+    if (!email) {
+      return res.status(400).json({
+        success: false,
+        message: "Email is required.",
+      });
+    }
+
+    const user = await User.findOne({ email });
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "No account found with this email.",
+      });
+    }
+
+    // Check if user has password (not social login user)
+    if (!user.password) {
+      return res.status(400).json({
+        success: false,
+        message: "This account was created with social login. Password reset is not available.",
+      });
+    }
+
+    // Generate reset token
+    const resetToken = crypto.randomBytes(32).toString('hex');
+    
+    // Hash token and save to database
+    const hashedToken = crypto.createHash('sha256').update(resetToken).digest('hex');
+    user.resetPasswordToken = hashedToken;
+    user.resetPasswordExpires = Date.now() + 3600000; // 1 hour
+    await user.save();
+
+    // Create reset URL
+    const resetUrl = `${process.env.CLIENT_URL}/reset-password/${resetToken}`;
+
+    // Send email
+    const emailHtml = getPasswordResetEmailTemplate(resetUrl, user.name);
+    const emailResult = await sendEmail({
+      email: user.email,
+      subject: 'Password Reset Request - eLearning Platform',
+      html: emailHtml
+    });
+
+    if (!emailResult.success) {
+      user.resetPasswordToken = null;
+      user.resetPasswordExpires = null;
+      await user.save();
+      return res.status(500).json({
+        success: false,
+        message: "Failed to send reset email. Please try again.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Password reset link sent to your email.",
+    });
+  } catch (error) {
+    console.error("Forgot Password Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to process request.",
+    });
+  }
+};
+
+// 🔹 Verify Reset Token
+export const verifyResetToken = async (req, res) => {
+  try {
+    const { token } = req.params;
+
+    if (!token) {
+      return res.status(400).json({
+        success: false,
+        message: "Reset token is required.",
+      });
+    }
+
+    // Hash the token from URL
+    const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
+
+    // Find user with valid token
+    const user = await User.findOne({
+      resetPasswordToken: hashedToken,
+      resetPasswordExpires: { $gt: Date.now() }
+    });
+
+    if (!user) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid or expired reset token.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Token is valid.",
+      email: user.email
+    });
+  } catch (error) {
+    console.error("Verify Token Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to verify token.",
+    });
+  }
+};
+
+// 🔹 Reset Password
+export const resetPassword = async (req, res) => {
+  try {
+    const { token } = req.params;
+    const { password } = req.body;
+
+    if (!token || !password) {
+      return res.status(400).json({
+        success: false,
+        message: "Token and new password are required.",
+      });
+    }
+
+    if (password.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must be at least 6 characters long.",
+      });
+    }
+
+    // Hash the token from URL
+    const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
+
+    // Find user with valid token
+    const user = await User.findOne({
+      resetPasswordToken: hashedToken,
+      resetPasswordExpires: { $gt: Date.now() }
+    });
+
+    if (!user) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid or expired reset token.",
+      });
+    }
+
+    // Set new password (will be hashed by pre-save hook)
+    user.password = password;
+    user.resetPasswordToken = null;
+    user.resetPasswordExpires = null;
+    await user.save();
+
+    // Send success email
+    const emailHtml = getPasswordResetSuccessTemplate(user.name);
+    await sendEmail({
+      email: user.email,
+      subject: 'Password Reset Successful - eLearning Platform',
+      html: emailHtml
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Password reset successful. You can now login with your new password.",
+    });
+  } catch (error) {
+    console.error("Reset Password Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to reset password.",
+    });
+  }
+};

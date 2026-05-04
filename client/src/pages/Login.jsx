@@ -4,14 +4,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useLoginUserMutation, useRegisterUserMutation } from "@/features/api/authApi";
-import { Loader2 } from "lucide-react";
+import { Loader2, Eye, EyeOff } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { toast } from "sonner";
 
 const Login = () => {
   const [signupInput, setSignupInput] = useState({ name: "", email: "", password: "" });
   const [loginInput, setLoginInput] = useState({ email: "", password: "" });
+  const [showSignupPassword, setShowSignupPassword] = useState(false);
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
 
   const [registerUser, { data: registerData, error: registerError, isLoading: registerIsLoading, isSuccess: registerIsSuccess }] = useRegisterUserMutation();
   const [loginUser, { data: loginData, error: loginError, isLoading: loginIsLoading, isSuccess: loginIsSuccess }] = useLoginUserMutation();
@@ -108,7 +110,24 @@ const Login = () => {
                 </div>
                 <div className="space-y-2">
                   <Label className="text-gray-700 font-semibold">Password</Label>
-                  <Input type="password" name="password" value={signupInput.password} onChange={(e) => changeInputHandler(e, "signup")} placeholder="Create a strong password" required className="border-2 border-gray-300 rounded-lg focus:border-primary focus:ring-2 focus:ring-primary/20 text-gray-900 placeholder:text-gray-400" />
+                  <div className="relative">
+                    <Input 
+                      type={showSignupPassword ? "text" : "password"} 
+                      name="password" 
+                      value={signupInput.password} 
+                      onChange={(e) => changeInputHandler(e, "signup")} 
+                      placeholder="Create a strong password" 
+                      required 
+                      className="border-2 border-gray-300 rounded-lg focus:border-primary focus:ring-2 focus:ring-primary/20 text-gray-900 placeholder:text-gray-400 pr-10" 
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowSignupPassword(!showSignupPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition-colors"
+                    >
+                      {showSignupPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                    </button>
+                  </div>
                 </div>
               </CardContent>
               <CardFooter className="flex flex-col gap-3 p-6 bg-gradient-to-r from-primary/10 to-secondary/10 border-t-2 border-gray-200 rounded-b-2xl">
@@ -152,7 +171,29 @@ const Login = () => {
                 </div>
                 <div className="space-y-2">
                   <Label className="text-gray-700 font-semibold">Password</Label>
-                  <Input type="password" name="password" value={loginInput.password} onChange={(e) => changeInputHandler(e, "login")} placeholder="Enter your password" required className="border-2 border-gray-300 rounded-lg focus:border-primary focus:ring-2 focus:ring-primary/20 text-gray-900 placeholder:text-gray-400" />
+                  <div className="relative">
+                    <Input 
+                      type={showLoginPassword ? "text" : "password"} 
+                      name="password" 
+                      value={loginInput.password} 
+                      onChange={(e) => changeInputHandler(e, "login")} 
+                      placeholder="Enter your password" 
+                      required 
+                      className="border-2 border-gray-300 rounded-lg focus:border-primary focus:ring-2 focus:ring-primary/20 text-gray-900 placeholder:text-gray-400 pr-10" 
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowLoginPassword(!showLoginPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition-colors"
+                    >
+                      {showLoginPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                    </button>
+                  </div>
+                </div>
+                <div className="flex justify-end">
+                  <Link to="/forgot-password" className="text-sm text-primary hover:text-primary/80 font-semibold">
+                    Forgot Password?
+                  </Link>
                 </div>
               </CardContent>
               <CardFooter className="flex flex-col gap-3 p-6 bg-gradient-to-r from-primary/10 to-secondary/10 border-t-2 border-gray-200 rounded-b-2xl">
